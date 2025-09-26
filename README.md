@@ -1,6 +1,6 @@
 # HelloFresh Perso
 
-Une application web pour gérer tes recettes, planifier tes repas et calculer automatiquement tes courses avec arrondi aux formats vendus et gestion des restes.
+Une application web pour gérer ses recettes, planifier ses repas et calculer automatiquement ses courses avec arrondi aux formats vendus et gestion des restes.
 
 ## 🚀 Fonctionnalités
 
@@ -58,7 +58,7 @@ Une application web pour gérer tes recettes, planifier tes repas et calculer au
    pnpm dev
    ```
 
-L'application sera accessible sur http://localhost:3000
+L'application sera accessible sur le port 3000
 
 ## 📚 Utilisation
 
@@ -91,7 +91,7 @@ Le système calcule automatiquement :
 
 ### Multi-magasins
 
-Configure tes magasins favoris dans l'ordre de préférence. Le premier sera utilisé par défaut pour le calcul du panier.
+Configurer les magasins favoris dans l'ordre de préférence. Le premier sera utilisé par défaut pour le calcul du panier.
 
 ## 📖 Documentation
 
