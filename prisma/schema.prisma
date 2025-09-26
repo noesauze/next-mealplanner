@@ -1,0 +1,157 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  // Utilise l'UUID de Supabase auth.users (id)
+  id          String          @id
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  profile     Profile?
+  recipes     Recipe[]
+  plans       MealPlan[]
+  inventory   InventoryItem[]
+  preferences UserPreference?
+}
+
+model Profile {
+  userId      String  @id
+  user        User    @relation(fields: [userId], references: [id])
+  displayName String?
+}
+
+model Store {
+  id            String         @id @default(cuid())
+  name          String
+  country       String         @default("FR")
+  isActive      Boolean        @default(true)
+  storeProducts StoreProduct[]
+}
+
+model Product {
+  id              String  @id @default(cuid())
+  name            String
+  defaultUnit     Unit
+  substitutionKey String? // ex: "olive_oil", "onion" pour familles substituables
+  shelfLifeDays   Int? // conservation indicative
+  notes           String?
+  // mapping OFF/GS1 (optionnel)
+  offCode         String? // code OFF ou code-barres
+  gs1Gtin         String? // GTIN
+
+  recipePrefs   RecipeIngredient[]
+  storeVariants StoreProduct[]
+  InventoryItem InventoryItem[]
+}
+
+model StoreProduct {
+  id          String  @id @default(cuid())
+  storeId     String
+  productId   String
+  unit        Unit
+  packageSize Decimal // ex 500 g, 1 pcs, 1 000 ml
+  priceCents  Int // prix TTC paquet
+  barcode     String? // EAN/GTIN
+  isActive    Boolean @default(true)
+
+  store   Store   @relation(fields: [storeId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([storeId])
+  @@index([productId])
+}
+
+model Recipe {
+  id           String   @id @default(cuid())
+  userId       String
+  name         String
+  basePortions Int      @default(2)
+  prepTimeMin  Int?
+  cookTimeMin  Int?
+  tags         String[] @default([])
+  url          String?
+  imageUrl     String?
+
+  user        User               @relation(fields: [userId], references: [id])
+  ingredients RecipeIngredient[]
+  plans       MealPlan[]
+
+  @@index([userId])
+}
+
+model RecipeIngredient {
+  id                 String  @id @default(cuid())
+  recipeId           String
+  name               String // nom libre (lisible)
+  unit               Unit
+  qtyPerPortion      Decimal // quantité par portion (ex: 100 g)
+  preferredProductId String? // si défini, prend ce produit de préférence
+
+  recipe           Recipe   @relation(fields: [recipeId], references: [id])
+  preferredProduct Product? @relation(fields: [preferredProductId], references: [id])
+
+  @@index([recipeId])
+}
+
+model MealPlan {
+  id       String   @id @default(cuid())
+  userId   String
+  date     DateTime
+  meal     MealType @default(DINNER)
+  recipeId String
+  portions Int      @default(2)
+
+  user   User   @relation(fields: [userId], references: [id])
+  recipe Recipe @relation(fields: [recipeId], references: [id])
+
+  @@index([userId, date])
+}
+
+model InventoryItem {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String?
+  name      String // si pas de productId (libre)
+  unit      Unit
+  onHandQty Decimal // quantité en stock (unité de référence)
+  asOfDate  DateTime @default(now())
+
+  user    User     @relation(fields: [userId], references: [id])
+  product Product? @relation(fields: [productId], references: [id])
+
+  @@index([userId])
+}
+
+model UserPreference {
+  userId                String   @id
+  user                  User     @relation(fields: [userId], references: [id])
+  diet                  Diet     @default(OMNIVORE)
+  budgetCentsPerPortion Int? // plafond visé
+  excludedIngredients   String[] @default([])
+  favoriteStores        String[] @default([]) // storeIds ordonnés
+}
+
+enum Unit {
+  g
+  ml
+  pcs
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+}
+
+enum Diet {
+  OMNIVORE
+  VEGETARIAN
+  VEGAN
+}
